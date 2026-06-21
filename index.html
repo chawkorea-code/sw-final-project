@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>VibeShare — 음악 취향을 공유하다</title>
+<meta name="description" content="플레이리스트로 취향이 닮은 사람을 찾는 소셜 음악 앱, VibeShare 데모">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css" />
+<style>
+  :root{
+    --bg-base:#0F1018;
+    --bg-surface:#181A26;
+    --bg-surface-2:#21232F;
+    --bg-surface-3:#2A2C3C;
+    --text-primary:#F4F2ED;
+    --text-secondary:#B5B2C4;
+    --text-muted:#74718A;
+    --border-subtle:#2E303F;
+    --dawn-coral:#FF6B5B;
+    --dawn-violet:#7C6CFF;
+    --dawn-gold:#FFC857;
+    --success:#5FD3A0;
+    --danger:#FF6B6B;
+    --radius-sm:8px;
+    --radius-md:14px;
+    --radius-lg:24px;
+    --shadow-card:0 8px 24px rgba(0,0,0,.35);
+    --font-display:'Black Han Sans','Pretendard Variable',sans-serif;
+    --font-body:'Pretendard Variable','Pretendard',-apple-system,sans-serif;
+    --font-mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    background:#06070B;
+    font-family:var(--font-body);
+    color:var(--text-primary);
+    min-height:100vh;
+  }
+  ::-webkit-scrollbar{width:0; height:0; background:transparent;}
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit;}
+  input,textarea{font-family:inherit; color:inherit;}
+  a{color:inherit;}
+
+  .page{
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:52px 20px 64px;
+    position:relative;
+    overflow-x:hidden;
+  }
+  .ambient{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(560px 420px at 18% 8%, rgba(255,107,91,.18), transparent 60%),
+      radial-gradient(640px 480px at 85% 85%, rgba(124,108,255,.20), transparent 60%),
+      #06070B;
+  }
+  .page-header{ position:relative; z-index:1; text-align:center; margin-bottom:30px; max-width:420px;}
+  .wordmark{
+    font-family:var(--font-display);
+    font-size:34px;
+    letter-spacing:.5px;
+    background:linear-gradient(95deg, var(--dawn-coral), var(--dawn-gold) 55%, var(--dawn-violet));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .tagline{ margin:6px 0 0; color:var(--text-secondary); font-size:13.5px; letter-spacing:.2px;}
+
+  .phone{
+    position:relative; z-index:1;
+    width:390px; height:844px;
+    background:var(--bg-base);
+    border-radius:48px;
+    box-shadow:0 30px 90px rgba(0,0,0,.65), 0 0 0 10px #06070B, 0 0 0 12px #2E303F;
+    overflow:hidden;
+    display:flex; flex-direction:column;
+  }
+  .phone-notch{
+    position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:130px; height:26px; background:#06070B; border-radius:0 0 18px 18px; z-index:30;
+  }
+  .phone-statusbar{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:15px 26px 2px; font-family:var(--font-mono); font-size:12px; color:var(--text-secondary);
+    flex-shrink:0; position:relative; z-index:5;
+  }
+  .screen{
+    flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding-bottom:10px; position:relative;
+  }
+  .tabbar{
+    flex-shrink:0; display:flex; justify-content:space-around; align-items:center;
+    padding:9px 6px calc(11px + env(safe-area-inset-bottom));
+    background:rgba(20,21,30,.92); backdrop-filter:blur(14px);
+    border-top:1px solid var(--border-subtle);
+    position:relative; z-index:20;
+  }
+  .tab-btn{ display:flex; flex-direction:column; align-items:center; gap:3px; padding:4px 10px; color:var(--text-muted); transition:color .15s;}
+  .tab-btn svg{ width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8;}
+  .tab-btn span{ font-size:10px; font-weight:600;}
+  .tab-btn.active{ color:var(--dawn-coral);}
+  .tab-btn.create-btn{ color:var(--bg-base); }
+  .tab-btn.create-btn .circle{
+    width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,var(--dawn-coral),var(--dawn-violet)); margin-bottom:-2px;
+    box-shadow:0 4px 14px rgba(255,107,91,.4);
+  }
+  .tab-btn.create-btn svg{ width:20px; height:20px; stroke:#fff;}
+
+  .footnote{ position:relative; z-index:1; margin-top:18px; font-size:11.5px; color:var(--text-muted); text-align:center; max-width:380px;}
+
+  /* ---- shared components ---- */
+  .px{ padding-left:20px; padding-right:20px;}
+  .topbar{ display:flex; align-items:center; justify-content:space-between; padding:14px 20px 6px;}
+  .topbar h1{ font-family:var(--font-display); font-size:21px; margin:0; letter-spacing:.3px;}
+  .icon-btn{ width:34px; height:34px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:var(--bg-surface-2); flex-shrink:0;}
+  .icon-btn svg{ width:18px; height:18px; stroke:var(--text-secondary); fill:none; stroke-width:1.8;}
+  .back-header{ display:flex; align-items:center; gap:12px; padding:14px 20px 8px; position:sticky; top:0; background:rgba(15,16,24,.85); backdrop-filter:blur(10px); z-index:10;}
+  .back-header h2{ font-size:16px; font-weight:700; margin:0; flex:1;}
+  .section-title{ font-size:14.5px; font-weight:700; margin:18px 20px 10px; display:flex; align-items:center; justify-content:space-between;}
+  .section-title .more{ font-size:11.5px; color:var(--text-muted); font-weight:500;}
+  .h-scroll{ display:flex; gap:12px; overflow-x:auto; padding:0 20px 4px; scroll-snap-type:x proximity;}
+  .h-scroll::-webkit-scrollbar{display:none;}
+
+  .cover{
+    position:relative; border-radius:var(--radius-md); overflow:hidden; flex-shrink:0;
+    display:flex; align-items:flex-end; justify-content:flex-start;
+  }
+  .cover::before{
+    content:''; position:absolute; inset:0;
+    background-image:repeating-radial-gradient(circle at 78% 22%, rgba(255,255,255,.10) 0 1px, transparent 1px 4px);
+    mix-blend-mode:overlay;
+  }
+  .cover::after{
+    content:''; position:absolute; top:14%; right:10%; width:18%; aspect-ratio:1; border-radius:50%;
+    background:rgba(6,7,11,.55); box-shadow:0 0 0 2px rgba(255,255,255,.08) inset;
+  }
+  .badge-top10{
+    position:absolute; top:8px; left:8px; z-index:2;
+    background:rgba(6,7,11,.55); backdrop-filter:blur(4px);
+    color:var(--dawn-gold); font-size:10px; font-weight:700; padding:3px 7px; border-radius:20px;
+    display:flex; align-items:center; gap:3px;
+  }
+
+  .pcard{ width:148px; flex-shrink:0; scroll-snap-align:start;}
+  .pcard .cover{ width:148px; height:148px;}
+  .pcard .meta{ padding-top:8px;}
+  .pcard .title{ font-size:13px; font-weight:700; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .pcard .creator{ font-size:11px; color:var(--text-muted); margin-top:2px;}
+  .pcard .stats{ font-size:10.5px; color:var(--text-muted); margin-top:4px; font-family:var(--font-mono); display:flex; gap:8px;}
+
+  .rank-row{ display:flex; align-items:center; gap:12px; padding:9px 20px;}
+  .rank-row .num{ font-family:var(--font-mono); font-weight:700; font-size:15px; color:var(--text-muted); width:22px; text-align:center; flex-shrink:0;}
+  .rank-row .num.top3{ color:var(--dawn-gold); font-size:17px;}
+  .rank-row .cover{ width:50px; height:50px; flex-shrink:0;}
+  .rank-row .info{ flex:1; min-width:0;}
+  .rank-row .title{ font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .rank-row .sub{ font-size:11.5px; color:var(--text-muted); margin-top:2px;}
+  .rank-row .score{ font-family:var(--font-mono); font-size:11px; color:var(--dawn-coral); flex-shrink:0; text-align:right;}
+
+  .tag{ display:inline-flex; align-items:center; font-size:11px; font-weight:600; padding:4px 10px; border-radius:20px; white-space:nowrap;}
+  .tag-row{ display:flex; gap:6px; flex-wrap:wrap;}
+
+  .btn{ display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:11px 18px; border-radius:200px; font-weight:700; font-size:13.5px; transition:transform .1s;}
+  .btn:active{ transform:scale(.96);}
+  .btn-primary{ background:linear-gradient(95deg,var(--dawn-coral),var(--dawn-violet)); color:#fff;}
+  .btn-ghost{ background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border-subtle);}
+  .btn-block{ width:100%;}
+  .btn-sm{ padding:7px 13px; font-size:12px;}
+
+  .field{ margin:0 20px 14px;}
+  .field label{ display:block; font-size:12px; font-weight:700; color:var(--text-secondary); margin-bottom:6px;}
+  .field input[type=text], .field input[type=email], .field textarea, .field input[type=number]{
+    width:100%; background:var(--bg-surface-2); border:1px solid var(--border-subtle); border-radius:var(--radius-sm);
+    padding:11px 13px; font-size:14px; color:var(--text-primary); outline:none;
+  }
+  .field input:focus, .field textarea:focus{ border-color:var(--dawn-coral);}
+  .field textarea{ resize:none; min-height:64px;}
+  .hint{ font-size:11px; color:var(--text-muted); margin-top:5px;}
+
+  .empty{ text-align:center; padding:50px 30px; color:var(--text-muted);}
+  .empty .glyph{ font-size:34px; margin-bottom:10px;}
+  .empty .t{ font-size:13.5px; font-weight:700; color:var(--text-secondary); margin-bottom:4px;}
+  .empty .d{ font-size:12px; line-height:1.5;}
+
+  .toast{
+    position:fixed; left:50%; bottom:40px; transform:translate(-50%,20px);
+    background:var(--bg-surface-3); color:var(--text-primary); padding:11px 18px; border-radius:30px;
+    font-size:13px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,.5); z-index:999;
+    opacity:0; pointer-events:none; transition:all .25s ease; border:1px solid var(--border-subtle);
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0);}
+
+  .modal-backdrop{ position:absolute; inset:0; background:rgba(6,7,11,.6); z-index:40; display:flex; align-items:flex-end;}
+  .sheet{ width:100%; max-height:78%; background:var(--bg-surface); border-radius:24px 24px 0 0; padding:18px 0 20px; overflow-y:auto; animation:sheetUp .22s ease;}
+  @keyframes sheetUp{ from{ transform:translateY(30px); opacity:0;} to{ transform:translateY(0); opacity:1;} }
+  .sheet-handle{ width:36px; height:4px; background:var(--border-subtle); border-radius:4px; margin:0 auto 14px;}
+
+  /* ---- auth ---- */
+  .auth-wrap{ height:100%; display:flex; flex-direction:column; padding:0 26px; justify-content:center; align-items:center; text-align:center;}
+  .auth-logo{ font-family:var(--font-display); font-size:40px; margin-bottom:6px;
+    background:linear-gradient(95deg,var(--dawn-coral),var(--dawn-gold),var(--dawn-violet)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .auth-sub{ color:var(--text-secondary); font-size:13.5px; margin-bottom:40px;}
+  .auth-social-btn{ width:100%; padding:13px; border-radius:12px; font-weight:700; font-size:14px; margin-bottom:10px; display:flex; align-items:center; justify-content:center; gap:8px;}
+  .auth-kakao{ background:#FEE500; color:#181600;}
+  .auth-google{ background:#fff; color:#222;}
+  .auth-email{ background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border-subtle);}
+  .auth-divider{ display:flex; align-items:center; gap:10px; color:var(--text-muted); font-size:11px; margin:18px 0;}
+  .auth-divider::before,.auth-divider::after{ content:''; flex:1; height:1px; background:var(--border-subtle);}
+  .otp-boxes{ display:flex; gap:8px; justify-content:center; margin:6px 0 20px;}
+  .otp-boxes input{ width:38px; height:46px; text-align:center; font-size:18px; font-family:var(--font-mono); background:var(--bg-surface-2); border:1px solid var(--border-subtle); border-radius:10px; color:var(--text-primary);}
+  .avatar-pick{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin:8px 0 22px;}
+  .avatar-swatch{ width:44px; height:44px; border-radius:50%; border:2px solid transparent; flex-shrink:0;}
+  .avatar-swatch.selected{ border-color:#fff; transform:scale(1.08);}
+  .avatar{ border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; flex-shrink:0; font-family:var(--font-display);}
+
+  /* ---- detail / song rows ---- */
+  .detail-hero{ position:relative; padding:18px 20px 0;}
+  .detail-cover{ width:100%; aspect-ratio:1/1; max-height:230px;}
+  .detail-title{ font-family:var(--font-display); font-size:21px; margin:14px 0 2px; line-height:1.25;}
+  .detail-desc{ font-size:13px; color:var(--text-secondary); line-height:1.5; margin-bottom:10px;}
+  .creator-row{ display:flex; align-items:center; gap:8px; margin:10px 0;}
+  .creator-row .avatar{ width:28px; height:28px; font-size:12px;}
+  .creator-row .name{ font-size:13px; font-weight:700;}
+  .stat-bar{ display:flex; gap:18px; padding:10px 20px; border-top:1px solid var(--border-subtle); border-bottom:1px solid var(--border-subtle); margin:14px 0;}
+  .stat-bar .it{ display:flex; flex-direction:column; align-items:flex-start; gap:2px;}
+  .stat-bar .num{ font-family:var(--font-mono); font-weight:700; font-size:14px;}
+  .stat-bar .lab{ font-size:10.5px; color:var(--text-muted);}
+  .action-row{ display:flex; gap:8px; padding:0 20px 6px;}
+  .action-row .btn{ flex:1;}
+  .like-btn.liked{ background:linear-gradient(95deg,var(--dawn-coral),#ff8a6e); color:#fff;}
+  .save-btn.saved{ background:var(--bg-surface-3); color:var(--dawn-gold); border-color:var(--dawn-gold);}
+
+  .song-row{ display:flex; align-items:center; gap:11px; padding:10px 20px;}
+  .song-play{ width:34px; height:34px; border-radius:50%; background:var(--bg-surface-2); display:flex; align-items:center; justify-content:center; flex-shrink:0; position:relative;}
+  .song-play svg{ width:14px; height:14px; fill:var(--text-secondary); margin-left:1px;}
+  .song-play.playing{ background:var(--dawn-coral);}
+  .song-play.playing svg{ fill:#fff; margin-left:0;}
+  .song-info{ flex:1; min-width:0;}
+  .song-info .t{ font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .song-info .a{ font-size:11.5px; color:var(--text-muted); margin-top:1px;}
+  .song-dur{ font-family:var(--font-mono); font-size:11px; color:var(--text-muted); flex-shrink:0;}
+  .song-progress{ height:2px; background:var(--bg-surface-3); margin:0 20px; border-radius:2px; overflow:hidden;}
+  .song-progress .fill{ height:100%; width:0%; background:var(--dawn-coral);}
+  .song-progress .fill.animate{ transition:width 5s linear;}
+
+  .comment{ padding:10px 20px;}
+  .comment-head{ display:flex; align-items:center; gap:8px;}
+  .comment-head .avatar{ width:24px; height:24px; font-size:10px;}
+  .comment-head .name{ font-size:12.5px; font-weight:700;}
+  .comment-head .time{ font-size:10.5px; color:var(--text-muted);}
+  .comment-text{ font-size:13px; color:var(--text-secondary); margin:4px 0 0 32px; line-height:1.5;}
+  .comment-reply-link{ font-size:11px; color:var(--text-muted); margin:5px 0 0 32px; font-weight:700;}
+  .reply{ margin-left:32px; padding-left:12px; border-left:2px solid var(--border-subtle); margin-top:8px;}
+  .comment-input-row{ display:flex; gap:8px; padding:10px 20px 4px; align-items:center;}
+  .comment-input-row input{ flex:1; background:var(--bg-surface-2); border:1px solid var(--border-subtle); border-radius:20px; padding:10px 14px; font-size:13px; color:var(--text-primary); outline:none;}
+
+  /* ---- search ---- */
+  .search-box{ display:flex; align-items:center; gap:8px; background:var(--bg-surface-2); border:1px solid var(--border-subtle); border-radius:12px; padding:10px 14px; margin:6px 20px 14px;}
+  .search-box svg{ width:16px; height:16px; stroke:var(--text-muted); fill:none; stroke-width:1.8; flex-shrink:0;}
+  .search-box input{ flex:1; background:none; border:none; outline:none; font-size:13.5px; color:var(--text-primary);}
+  .seg{ display:flex; gap:6px; padding:0 20px 12px;}
+  .seg button{ flex:1; padding:8px 0; border-radius:10px; font-size:12.5px; font-weight:700; background:var(--bg-surface-2); color:var(--text-muted);}
+  .seg button.active{ background:var(--dawn-coral); color:#fff;}
+  .chip-row{ display:flex; gap:8px; flex-wrap:wrap; padding:0 20px;}
+  .chip{ background:var(--bg-surface-2); border:1px solid var(--border-subtle); border-radius:20px; padding:6px 12px; font-size:11.5px; color:var(--text-secondary); display:flex; align-items:center; gap:5px;}
+  .list-row{ display:flex; align-items:center; gap:11px; padding:10px 20px;}
+  .list-row .avatar{ width:38px; height:38px; font-size:14px;}
+  .list-row .name{ font-size:13.5px; font-weight:700;}
+  .list-row .sub{ font-size:11px; color:var(--text-muted);}
+
+  /* ---- create ---- */
+  .cover-pick{ width:120px; height:120px; border-radius:var(--radius-md); margin:0 20px 16px; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.85); font-size:11px; font-weight:700; position:relative;}
+  .vis-options{ display:flex; gap:8px; padding:0 20px;}
+  .vis-options label{ flex:1; text-align:center; padding:10px 4px; border-radius:10px; background:var(--bg-surface-2); border:1px solid var(--border-subtle); font-size:11.5px; font-weight:700; color:var(--text-muted);}
+  .vis-options input{ display:none;}
+  .vis-options input:checked + span{ color:var(--dawn-coral);}
+  .vis-options label:has(input:checked){ border-color:var(--dawn-coral); background:rgba(255,107,91,.08);}
+  .song-search-result{ display:flex; align-items:center; gap:10px; padding:8px 20px;}
+  .song-search-result .add-btn{ width:28px; height:28px; border-radius:50%; background:var(--bg-surface-2); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;}
+  .selected-song{ display:flex; align-items:center; gap:10px; padding:8px 20px; background:var(--bg-surface-2); margin:0 20px 6px; border-radius:10px;}
+  .tag-input-row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:0 20px;}
+  .tag-input-row input{ background:none; border:none; outline:none; color:var(--text-primary); font-size:13px; flex:1; min-width:80px; padding:6px 0;}
+  .tag-chip-x{ cursor:pointer; opacity:.7;}
+
+  /* ---- ranking ---- */
+  .rank-tabs{ display:flex; gap:6px; padding:4px 20px 14px; overflow-x:auto;}
+  .rank-tabs button{ flex-shrink:0; padding:8px 13px; border-radius:10px; font-size:12px; font-weight:700; background:var(--bg-surface-2); color:var(--text-muted); white-space:nowrap;}
+  .rank-tabs button.active{ background:linear-gradient(95deg,var(--dawn-coral),var(--dawn-violet)); color:#fff;}
+  .rank-note{ font-size:10.5px; color:var(--text-muted); padding:4px 20px 4px;}
+  .genre-chip-row{ display:flex; gap:8px; padding:0 20px 12px; overflow-x:auto;}
+  .genre-chip-row button{ flex-shrink:0; padding:6px 13px; border-radius:20px; font-size:11.5px; font-weight:700; background:var(--bg-surface-2); color:var(--text-secondary); border:1px solid var(--border-subtle);}
+  .genre-chip-row button.active{ background:var(--text-primary); color:var(--bg-base); border-color:var(--text-primary);}
+
+  /* ---- profile ---- */
+  .profile-head{ text-align:center; padding:22px 24px 8px;}
+  .profile-head .avatar{ width:74px; height:74px; font-size:26px; margin:0 auto 10px;}
+  .profile-head .nick{ font-family:var(--font-display); font-size:19px;}
+  .profile-head .bio{ font-size:12.5px; color:var(--text-secondary); margin-top:4px; max-width:280px; margin-left:auto; margin-right:auto;}
+  .profile-stats{ display:flex; justify-content:center; gap:26px; margin:16px 0 6px;}
+  .profile-stats .it{ text-align:center;}
+  .profile-stats .num{ font-family:var(--font-mono); font-weight:700; font-size:15px;}
+  .profile-stats .lab{ font-size:10.5px; color:var(--text-muted); margin-top:2px;}
+  .profile-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:14px 20px;}
+  .profile-grid .pcard{ width:auto;}
+  .profile-grid .pcard .cover{ width:100%; height:auto; aspect-ratio:1/1;}
+  .settings-row{ display:flex; align-items:center; justify-content:space-between; padding:13px 20px; border-bottom:1px solid var(--border-subtle);}
+  .settings-row .t{ font-size:13.5px; font-weight:600;}
+  .switch{ width:42px; height:24px; border-radius:14px; background:var(--bg-surface-3); position:relative; flex-shrink:0;}
+  .switch.on{ background:var(--dawn-coral);}
+  .switch .dot{ position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:left .15s;}
+  .switch.on .dot{ left:21px;}
+
+  @media (max-width: 460px){
+    .page{ padding:0; min-height:100vh;}
+    .page-header,.footnote{ display:none;}
+    .phone{ width:100vw; height:100vh; min-height:100dvh; border-radius:0; box-shadow:none;}
+  }
+</style>
+</head>
+<body>
+<div class="ambient"></div>
+<div class="page">
+  <header class="page-header">
+    <div class="wordmark">VibeShare</div>
+    <p class="tagline">취향이 닮은 사람을, 음악으로 발견하다 — PRD 기반 vibe-coding 데모</p>
+  </header>
+
+  <div class="phone">
+    <div class="phone-notch"></div>
+    <div class="phone-statusbar">
+      <span id="clock">9:41</span>
+      <span>● ● ●&nbsp;&nbsp;📶&nbsp;&nbsp;🔋</span>
+    </div>
+    <div class="screen" id="screen"></div>
+    <nav class="tabbar" id="tabbar">
+      <button class="tab-btn" data-action="nav" data-screen="home">
+        <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 001 1h12a1 1 0 001-1v-9"/></svg>
+        <span>홈</span>
+      </button>
+      <button class="tab-btn" data-action="nav" data-screen="explore">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+        <span>탐색</span>
+      </button>
+      <button class="tab-btn create-btn" data-action="open-create">
+        <span class="circle"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+      </button>
+      <button class="tab-btn" data-action="nav" data-screen="ranking">
+        <svg viewBox="0 0 24 24"><path d="M6 20V10M12 20V4M18 20v-7"/></svg>
+        <span>랭킹</span>
+      </button>
+      <button class="tab-btn" data-action="nav" data-screen="profile">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        <span>프로필</span>
+      </button>
+    </nav>
+  </div>
+
+  <p class="footnote">전체 데이터는 브라우저 localStorage에만 저장되며, 곡 정보는 Spotify 연동 대신 데모용 더미 데이터를 사용합니다.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   VibeShare — static demo (no backend). All state in localStorage.
+   ========================================================= */
+
+/* ---------- seed data ---------- */
+const GENRES = {
+  'R&B':   {hue:350, sat:72, lig:58},
+  '힙합':   {hue:30,  sat:85, lig:55},
+  '팝':     {hue:200, sat:72, lig:58},
+  '인디':   {hue:150, sat:48, lig:50},
+  '발라드': {hue:262, sat:55, lig:62},
+  '재즈':   {hue:24,  sat:55, lig:40},
+  'lofi':   {hue:280, sat:38, lig:50},
+};
+const GENRE_LIST = Object.keys(GENRES);
+
+function hashHue(str){
+  let h = 0;
+  for(let i=0;i<str.length;i++){ h = (h*31 + str.charCodeAt(i)) % 360; }
+  return h<0 ? h+360 : h;
+}
+function gradientForGenre(genre){
+  const g = GENRES[genre] || {hue:hashHue(genre||'x'), sat:55, lig:50};
+  return `linear-gradient(135deg, hsl(${g.hue} ${g.sat}% ${Math.min(g.lig+8,70)}%), hsl(${(g.hue+34)%360} ${g.sat}% ${Math.max(g.lig-22,18)}%))`;
+}
+function tagColor(tag){
+  const h = hashHue(tag);
+  return `hsl(${h} 62% 62%)`;
+}
+function tagBg(tag){
+  const h = hashHue(tag);
+  return `hsl(${h} 55% 22%)`;
+}
+
+const SEED_SONGS = [
+  {id:'s1', t:'새벽 세시', a:'노을', g:'힙합', d:172},
+  {id:'s2', t:'City Lights', a:'KDRIP', g:'힙합', d:201},
+  {id:'s3', t:'잠수교', a:'영비트', g:'힙합', d:188},
+  {id:'s4', t:'Run It Up', a:'트랙스타', g:'힙합', d:165},
+  {id:'s5', t:'Slow Dive', a:'소울미', g:'R&B', d:214},
+  {id:'s6', t:'그날의 온도', a:'우주인', g:'R&B', d:197},
+  {id:'s7', t:'Velvet', a:'나윤하', g:'R&B', d:183},
+  {id:'s8', t:'잔상', a:'이로운', g:'R&B', d:226},
+  {id:'s9', t:'Sunday Mood', a:'페이지스', g:'팝', d:179},
+  {id:'s10', t:'별빛 산책', a:'코스모스', g:'팝', d:192},
+  {id:'s11', t:'Neon Heart', a:'라이트하우스', g:'팝', d:168},
+  {id:'s12', t:'여름밤', a:'바닐라스카이', g:'팝', d:204},
+  {id:'s13', t:'골목길', a:'모래내', g:'인디', d:211},
+  {id:'s14', t:'작은 방', a:'산책자들', g:'인디', d:189},
+  {id:'s15', t:'흐린 날', a:'우드앤페이퍼', g:'인디', d:175},
+  {id:'s16', t:'구름 위에서', a:'페이퍼문', g:'인디', d:198},
+  {id:'s17', t:'그리움', a:'윤하늘', g:'발라드', d:243},
+  {id:'s18', t:'다시, 봄', a:'강이서', g:'발라드', d:228},
+  {id:'s19', t:'마지막 페이지', a:'정유담', g:'발라드', d:255},
+  {id:'s20', t:'기억의 조각', a:'한세온', g:'발라드', d:219},
+  {id:'s21', t:'Midnight Blue', a:'트리오문', g:'재즈', d:264},
+  {id:'s22', t:'Rainy Keys', a:'재즈가든', g:'재즈', d:241},
+  {id:'s23', t:'Smoke', a:'블루노트클럽', g:'재즈', d:233},
+  {id:'s24', t:'공부할 때', a:'로파이숲', g:'lofi', d:155},
+  {id:'s25', t:'새벽 책상', a:'잔잔', g:'lofi', d:162},
+  {id:'s26', t:'비 오는 창가', a:'무드라이트', g:'lofi', d:171},
+  {id:'s27', t:'노을 지는 길', a:'산책자들', g:'인디', d:185},
+];
+const SONG_MAP = Object.fromEntries(SEED_SONGS.map(s=>[s.id,s]));
+
+const SEED_CREATORS = {
+  '채린':{followers:1842}, '도윤':{followers:932}, '노트북족':{followers:512},
+  '헬스장죽돌이':{followers:2210}, '무드매니아':{followers:677}, '옥탑방':{followers:1455},
+  '눈물버튼':{followers:3360}, '카페인중독':{followers:404}, '봄날의곰':{followers:889},
+  '핸들러버':{followers:611}, '산책러':{followers:730}, '헬스끝판왕':{followers:1290},
+  '도서관죽돌이':{followers:355}, '게스트':{followers:12},
+};
+
+const SEED_PLAYLISTS = [
+  {id:'p1', title:'새벽 세 시, 너의 목소리', desc:'잠 안 오는 새벽에 듣는 알앤비.', creator:'채린', genre:'R&B', tags:['새벽감성','힐링'], songIds:['s5','s6','s7','s8','s27'], likes:482, saves:301, views:5210, dailyScore:96, weeklyScore:980, visibility:'public', createdAt:2, comments:[
+    {id:'c1', author:'민서', text:'이 노래 미쳤다 ㅠㅠ 새벽에 듣기 완벽', replies:[{id:'c1r1', author:'채린', text:'그쵸..!! 저도 자주 들어요'}]},
+    {id:'c2', author:'도윤', text:'잔상 진짜 명곡이네요'},
+  ]},
+  {id:'p2', title:'퇴근하고 한강 드라이브', desc:'창문 내리고 듣기 좋은 팝.', creator:'도윤', genre:'팝', tags:['드라이브','퇴근길'], songIds:['s9','s10','s11','s12'], likes:355, saves:212, views:4012, dailyScore:88, weeklyScore:720, visibility:'public', createdAt:5, comments:[
+    {id:'c3', author:'봄날의곰', text:'딱 제 취향이에요!!'},
+  ]},
+  {id:'p3', title:'집중 안 될 때 듣는 로파이', desc:'시험기간 필수템.', creator:'노트북족', genre:'lofi', tags:['공부','카페'], songIds:['s24','s25','s26'], likes:610, saves:498, views:7330, dailyScore:99, weeklyScore:1120, visibility:'public', createdAt:1, comments:[
+    {id:'c4', author:'도서관죽돌이', text:'이거 틀어놓고 4시간 공부함'},
+  ]},
+  {id:'p4', title:'러닝할 때 텐션 업', desc:'페이스 안 죽는 힙합 모음.', creator:'헬스장죽돌이', genre:'힙합', tags:['운동'], songIds:['s1','s2','s3','s4'], likes:744, saves:390, views:8890, dailyScore:97, weeklyScore:1310, visibility:'public', createdAt:3, comments:[]},
+  {id:'p5', title:'비 오는 날 재즈바', desc:'창밖에 비 올 때 틀어두세요.', creator:'무드매니아', genre:'재즈', tags:['비오는날','힐링'], songIds:['s21','s22','s23'], likes:266, saves:201, views:3105, dailyScore:71, weeklyScore:510, visibility:'public', createdAt:8, comments:[
+    {id:'c5', author:'채린', text:'Rainy Keys 제목부터 완벽'},
+  ]},
+  {id:'p6', title:'여름밤 옥상에서', desc:'맥주 한 캔과 함께.', creator:'옥탑방', genre:'인디', tags:['여름밤','설렘'], songIds:['s13','s14','s27','s16'], likes:521, saves:280, views:4890, dailyScore:84, weeklyScore:690, visibility:'public', createdAt:4, comments:[]},
+  {id:'p7', title:'이별 후 듣는 발라드', desc:'울고 싶을 때 듣는 플리.', creator:'눈물버튼', genre:'발라드', tags:['힐링'], songIds:['s17','s18','s19','s20'], likes:902, saves:670, views:11200, dailyScore:100, weeklyScore:1580, visibility:'public', createdAt:6, comments:[
+    {id:'c6', author:'한세온', text:'마지막 페이지 듣고 펑펑 울었어요'},
+  ]},
+  {id:'p8', title:'카페에서 일할 때', desc:'잔잔한 lofi로 채운 작업용 플리.', creator:'카페인중독', genre:'lofi', tags:['카페','공부'], songIds:['s25','s24','s26'], likes:198, saves:150, views:2400, dailyScore:60, weeklyScore:330, visibility:'public', createdAt:9, comments:[]},
+  {id:'p9', title:'설레는 첫 만남', desc:'두근두근 그 감정 그대로.', creator:'봄날의곰', genre:'팝', tags:['설렘'], songIds:['s11','s9','s12'], likes:333, saves:190, views:3550, dailyScore:75, weeklyScore:540, visibility:'public', createdAt:7, comments:[]},
+  {id:'p10', title:'출근길 텐션 끌어올리기', desc:'억지로라도 기운 낼 때.', creator:'헬스끝판왕', genre:'힙합', tags:['출근길','운동'], songIds:['s2','s4','s1'], likes:412, saves:220, views:4710, dailyScore:81, weeklyScore:610, visibility:'public', createdAt:10, comments:[]},
+  {id:'p11', title:'조용한 새벽 산책', desc:'아무도 없는 골목길을 걸을 때.', creator:'산책러', genre:'인디', tags:['새벽감성','힐링'], songIds:['s13','s15','s14'], likes:289, saves:177, views:3020, dailyScore:69, weeklyScore:470, visibility:'public', createdAt:11, comments:[]},
+  {id:'p12', title:'운동 끝나고 쿨다운', desc:'숨 고르면서 듣는 R&B.', creator:'헬스끝판왕', genre:'R&B', tags:['운동','힐링'], songIds:['s6','s8','s5'], likes:245, saves:140, views:2680, dailyScore:65, weeklyScore:410, visibility:'public', createdAt:12, comments:[]},
+  {id:'p13', title:'공부 마라톤 플레이리스트', desc:'장시간 공부용 무한반복.', creator:'도서관죽돌이', genre:'lofi', tags:['공부'], songIds:['s24','s26','s25'], likes:377, saves:301, views:4220, dailyScore:79, weeklyScore:600, visibility:'public', createdAt:13, comments:[]},
+  {id:'p14', title:'드라이브 갈 때 신나는 팝', desc:'볼륨 키우고 출발.', creator:'핸들러버', genre:'팝', tags:['드라이브'], songIds:['s10','s11','s9'], likes:301, saves:165, views:3340, dailyScore:73, weeklyScore:500, visibility:'public', createdAt:14, comments:[]},
+  {id:'p15', title:'지하철에서 듣는 발라드', desc:'이어폰 하나로 충분한 퇴근길.', creator:'눈물버튼', genre:'발라드', tags:['퇴근길'], songIds:['s17','s20'], likes:96, saves:54, views:1180, dailyScore:34, weeklyScore:160, visibility:'public', createdAt:16, comments:[]},
+  {id:'p16', title:'스터디카페 백색소음 대신', desc:'이어폰 끼고 조용히 집중.', creator:'카페인중독', genre:'lofi', tags:['공부','카페'], songIds:['s25','s26'], likes:72, saves:48, views:980, dailyScore:29, weeklyScore:130, visibility:'public', createdAt:17, comments:[]},
+  {id:'p17', title:'헬스장 가는 길', desc:'운동 시작 전 워밍업용.', creator:'헬스장죽돌이', genre:'힙합', tags:['운동','출근길'], songIds:['s3','s1'], likes:58, saves:31, views:870, dailyScore:24, weeklyScore:110, visibility:'public', createdAt:18, comments:[]},
+  {id:'p18', title:'잔잔한 재즈 한 잔', desc:'혼자만의 시간에.', creator:'무드매니아', genre:'재즈', tags:['힐링'], songIds:['s21','s23'], likes:64, saves:40, views:910, dailyScore:27, weeklyScore:120, visibility:'public', createdAt:19, comments:[]},
+  {id:'p19', title:'선선한 가을바람', desc:'창문 열고 환기할 때.', creator:'산책러', genre:'인디', tags:['힐링','새벽감성'], songIds:['s15','s16'], likes:81, saves:45, views:1020, dailyScore:31, weeklyScore:150, visibility:'public', createdAt:20, comments:[]},
+  {id:'p20', title:'오늘은 좀 더 신나게', desc:'기분 끌어올리는 팝 모음.', creator:'봄날의곰', genre:'팝', tags:['설렘'], songIds:['s9','s12'], likes:103, saves:58, views:1340, dailyScore:36, weeklyScore:190, visibility:'public', createdAt:15, comments:[]},
+];
+
+const SEED_NOTIFS = [
+  {id:'n1', text:'민서님이 회원님의 플레이리스트 "새벽 세 시, 너의 목소리"를 좋아합니다.', time:'10분 전'},
+  {id:'n2', text:'도윤님이 회원님을 팔로우하기 시작했습니다.', time:'1시간 전'},
+  {id:'n3', text:'채린님이 회원님의 댓글에 답글을 남겼습니다.', time:'3시간 전'},
+  {id:'n4', text:'"퇴근하고 한강 드라이브"가 주간 TOP 10에 올랐습니다.', time:'어제'},
+];
+
+/* ---------- state ---------- */
+const STORE_KEY = 'vibeshare_v1';
+function defaultState(){
+  return {
+    onboarded:false,
+    user:{ nickname:'', bio:'', avatarHue:hashHue('게스트'), following:['채린','도윤'],
+      notif:{like:true, comment:true, follow:true} },
+    playlists: SEED_PLAYLISTS.map(p=>({...p, likedByMe:false, savedByMe:false, comments:p.comments.map(c=>({...c, replies:(c.replies||[]).map(r=>({...r}))}))})),
+    searchHistory: [],
+    notifications: SEED_NOTIFS,
+  };
+}
+function loadState(){
+  try{ const raw = localStorage.getItem(STORE_KEY); if(raw) return JSON.parse(raw); }catch(e){}
+  return null;
+}
+let state = loadState() || defaultState();
+function saveState(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
+
+let ui = {
+  screen: state.onboarded ? 'home' : 'auth',
+  authStep: 'welcome', authNickname:'', authAvatarHue: hashHue('게스트'), authOtp:['','','','','',''],
+  detailId: null,
+  createDraft: null,
+  searchTab: 'playlist', searchQuery:'',
+  rankingTab: 'daily', rankingGenre: GENRE_LIST[0],
+  creatorSheet: null,
+  notifOpen:false,
+  replyOpenFor:null,
+  nowPlaying:null,
+};
+
+/* ---------- helpers ---------- */
+function uid(p){ return p+Math.random().toString(36).slice(2,9); }
+function fmtNum(n){ if(n>=10000) return (n/10000).toFixed(1)+'만'; if(n>=1000) return (n/1000).toFixed(1)+'천'; return String(n); }
+function fmtDur(sec){ const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
+function totalDur(playlist){ return playlist.songIds.reduce((sum,id)=> sum + (SONG_MAP[id]? SONG_MAP[id].d:0), 0); }
+function findPlaylist(id){ return state.playlists.find(p=>p.id===id); }
+function isTop10Weekly(p){
+  const sorted = [...state.playlists].sort((a,b)=>b.weeklyScore-a.weeklyScore).slice(0,10).map(x=>x.id);
+  return sorted.includes(p.id);
+}
+function avatarStyle(hue, size){
+  return `width:${size}px;height:${size}px;background:linear-gradient(135deg, hsl(${hue} 70% 55%), hsl(${(hue+40)%360} 60% 38%));`;
+}
+function initials(name){ return (name||'?').slice(0,1); }
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(()=> t.classList.remove('show'), 1800);
+}
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+/* ---------- tag / cover render helpers ---------- */
+function tagChipHtml(tag){
+  return `<span class="tag" style="background:${tagBg(tag)};color:${tagColor(tag)}">#${escapeHtml(tag)}</span>`;
+}
+function coverHtml(p, sizeStyle){
+  const grad = gradientForGenre(p.genre);
+  const top10 = isTop10Weekly(p);
+  return `<div class="cover" style="${sizeStyle};background:${grad}">${top10?'<span class="badge-top10">🏅 TOP10</span>':''}</div>`;
+}
+function pcardHtml(p){
+  return `
+  <div class="pcard" data-action="open-detail" data-id="${p.id}">
+    ${coverHtml(p,'')}
+    <div class="meta">
+      <div class="title">${escapeHtml(p.title)}</div>
+      <div class="creator">${escapeHtml(p.creator)}</div>
+      <div class="stats">♥ ${fmtNum(p.likes)} · ▶ ${fmtNum(p.views)}</div>
+    </div>
+  </div>`;
+}
+function rankRowHtml(p, idx, scoreLabel, scoreVal){
+  return `
+  <div class="rank-row" data-action="open-detail" data-id="${p.id}">
+    <div class="num ${idx<3?'top3':''}">${idx+1}</div>
+    ${coverHtml(p,'width:50px;height:50px;')}
+    <div class="info">
+      <div class="title">${escapeHtml(p.title)}</div>
+      <div class="sub">${escapeHtml(p.creator)} · ${escapeHtml(p.genre)}</div>
+    </div>
+    <div class="score">${scoreLabel}<br>${fmtNum(scoreVal)}</div>
+  </div>`;
+}
+
+/* ---------- AUTH ---------- */
+function renderAuth(){
+  const s = ui.authStep;
+  if(s==='welcome'){
+    return `
+    <div class="auth-wrap">
+      <div class="auth-logo">VibeShare</div>
+      <div class="auth-sub">플레이리스트로 취향이 닮은 사람을 발견해요</div>
+      <button class="auth-social-btn auth-kakao" data-action="auth-social" data-via="카카오">카카오로 시작하기</button>
+      <button class="auth-social-btn auth-google" data-action="auth-social" data-via="구글">구글로 시작하기</button>
+      <div class="auth-divider">또는</div>
+      <button class="auth-social-btn auth-email" data-action="auth-email-start">이메일로 가입하기</button>
+    </div>`;
+  }
+  if(s==='email'){
+    return `
+    <div class="auth-wrap">
+      <div class="auth-sub" style="margin-bottom:20px;font-weight:700;color:var(--text-primary)">이메일을 입력해주세요</div>
+      <div class="field" style="margin:0 0 18px;width:100%"><input type="email" id="authEmail" placeholder="you@example.com"></div>
+      <button class="btn btn-primary btn-block" data-action="auth-send-otp">인증코드 받기</button>
+    </div>`;
+  }
+  if(s==='otp'){
+    return `
+    <div class="auth-wrap">
+      <div class="auth-sub" style="margin-bottom:6px;font-weight:700;color:var(--text-primary)">인증코드 6자리를 입력하세요</div>
+      <div class="hint" style="margin-bottom:14px">데모이므로 아무 숫자 6자리나 입력해도 통과돼요 (예: 123456)</div>
+      <div class="otp-boxes">
+        ${[0,1,2,3,4,5].map(i=>`<input maxlength="1" inputmode="numeric" data-action="otp-input" data-idx="${i}" value="${ui.authOtp[i]||''}">`).join('')}
+      </div>
+      <button class="btn btn-primary btn-block" data-action="auth-confirm-otp">확인</button>
+    </div>`;
+  }
+  if(s==='nickname'){
+    return `
+    <div class="auth-wrap">
+      <div class="auth-sub" style="margin-bottom:18px;font-weight:700;color:var(--text-primary)">닉네임을 정해주세요</div>
+      <div class="field" style="margin:0 0 18px;width:100%"><input type="text" id="authNick" placeholder="예: 새벽감성러" value="${escapeHtml(ui.authNickname)}" maxlength="14"></div>
+      <button class="btn btn-primary btn-block" data-action="auth-set-nickname">다음</button>
+    </div>`;
+  }
+  if(s==='avatar'){
+    const hues=[10,30,60,150,200,262,320,280];
+    return `
+    <div class="auth-wrap">
+      <div class="avatar" style="${avatarStyle(ui.authAvatarHue,84)};font-size:30px;margin-bottom:16px">${initials(ui.authNickname)}</div>
+      <div class="auth-sub" style="margin-bottom:10px;font-weight:700;color:var(--text-primary)">프로필 색을 골라주세요</div>
+      <div class="hint" style="margin-bottom:6px">이미지 업로드 대신, 취향을 나타내는 컬러로 프로필을 꾸며요</div>
+      <div class="avatar-pick">
+        ${hues.map(h=>`<button class="avatar-swatch ${h===ui.authAvatarHue?'selected':''}" style="background:linear-gradient(135deg, hsl(${h} 70% 55%), hsl(${(h+40)%360} 60% 38%))" data-action="auth-pick-hue" data-hue="${h}"></button>`).join('')}
+      </div>
+      <button class="btn btn-primary btn-block" data-action="auth-finish">VibeShare 시작하기</button>
+    </div>`;
+  }
+}
+
+/* ---------- HOME ---------- */
+function renderHome(){
+  const followed = state.playlists.filter(p=>state.user.following.includes(p.creator)).slice(0,8);
+  const ranked = [...state.playlists].sort((a,b)=>b.weeklyScore-a.weeklyScore).slice(0,10);
+  return `
+  <div class="topbar">
+    <h1>홈</h1>
+    <button class="icon-btn" data-action="toggle-notif">
+      <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 12 6 8z"/><path d="M10 19a2 2 0 004 0"/></svg>
+    </button>
+  </div>
+  ${ui.notifOpen ? renderNotifPanel() : ''}
+  <div class="section-title"><span>팔로우한 사람들의 새 플리</span></div>
+  <div class="h-scroll">
+    ${followed.length? followed.map(pcardHtml).join('') : `<div style="padding:10px 20px;color:var(--text-muted);font-size:12.5px">팔로우한 사람이 아직 없어요. 탐색에서 마음에 드는 플리를 찾아보세요!</div>`}
+  </div>
+  <div class="section-title"><span>랭킹 TOP 10</span><span class="more" data-action="nav" data-screen="ranking">전체보기 ›</span></div>
+  ${ranked.map((p,i)=>rankRowHtml(p,i,'점수',p.weeklyScore)).join('')}
+  `;
+}
+function renderNotifPanel(){
+  return `
+  <div class="px" style="margin-bottom:8px">
+    ${state.notifications.map(n=>`
+      <div style="padding:10px 0;border-bottom:1px solid var(--border-subtle)">
+        <div style="font-size:12.5px;line-height:1.5">${escapeHtml(n.text)}</div>
+        <div style="font-size:10.5px;color:var(--text-muted);margin-top:3px">${escapeHtml(n.time)}</div>
+      </div>`).join('')}
+  </div>`;
+}
+
+/* ---------- EXPLORE ---------- */
+function renderExplore(){
+  const byGenre = {};
+  GENRE_LIST.forEach(g=> byGenre[g] = state.playlists.filter(p=>p.genre===g).sort((a,b)=>b.likes-a.likes).slice(0,6));
+  return `
+  <div class="topbar"><h1>탐색</h1></div>
+  <div class="search-box" data-action="goto-search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+    <span style="color:var(--text-muted);font-size:13.5px">플레이리스트, 곡, 유저, #태그 검색</span>
+  </div>
+  ${GENRE_LIST.map(g=>`
+    <div class="section-title"><span>${escapeHtml(g)} 인기 플리</span></div>
+    <div class="h-scroll">${byGenre[g].map(pcardHtml).join('')}</div>
+  `).join('')}
+  `;
+}
+
+/* ---------- SEARCH ---------- */
+function searchResults(){
+  const q = ui.searchQuery.trim().toLowerCase();
+  if(!q) return {playlists:[],songs:[],users:[]};
+  if(q.startsWith('#')){
+    const tag = q.slice(1);
+    return { playlists: state.playlists.filter(p=>p.tags.some(t=>t.toLowerCase().includes(tag))), songs:[], users:[] };
+  }
+  return {
+    playlists: state.playlists.filter(p=> p.title.toLowerCase().includes(q) || p.tags.some(t=>t.toLowerCase().includes(q))),
+    songs: SEED_SONGS.filter(s=> s.t.toLowerCase().includes(q) || s.a.toLowerCase().includes(q)),
+    users: Object.keys(SEED_CREATORS).filter(u=>u.toLowerCase().includes(q)),
+  };
+}
+function renderSearch(){
+  const res = searchResults();
+  const q = ui.searchQuery;
+  return `
+  <div class="back-header">
+    <button class="icon-btn" data-action="nav" data-screen="explore"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h2>검색</h2>
+  </div>
+  <div class="search-box" style="margin-top:4px">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+    <input id="searchInput" placeholder="플레이리스트, 곡, 유저, #태그" value="${escapeHtml(q)}" data-action-input="search-type" autofocus>
+  </div>
+  <div class="seg">
+    <button class="${ui.searchTab==='playlist'?'active':''}" data-action="search-tab" data-tab="playlist">플레이리스트</button>
+    <button class="${ui.searchTab==='song'?'active':''}" data-action="search-tab" data-tab="song">곡</button>
+    <button class="${ui.searchTab==='user'?'active':''}" data-action="search-tab" data-tab="user">유저</button>
+  </div>
+  ${q.length===0 ? renderSearchHistory() : (q.length<3 ? `<div class="hint px">3글자 이상 입력하면 자동완성이 떠요. (#태그 검색은 1글자부터 가능)</div>` : renderSearchTabContent(res))}
+  `;
+}
+function renderSearchHistory(){
+  if(!state.searchHistory.length) return `<div class="empty"><div class="glyph">🔍</div><div class="t">최근 검색어가 없어요</div><div class="d">플레이리스트, 곡, 유저, #태그로 검색해보세요</div></div>`;
+  return `
+  <div class="section-title"><span>최근 검색어</span><span class="more" data-action="clear-search-history">전체 삭제</span></div>
+  <div class="chip-row">
+    ${state.searchHistory.map(h=>`<span class="chip" data-action="search-history-pick" data-q="${escapeHtml(h)}">${escapeHtml(h)} <span data-action="search-history-remove" data-q="${escapeHtml(h)}" style="opacity:.6">✕</span></span>`).join('')}
+  </div>`;
+}
+function renderSearchTabContent(res){
+  if(ui.searchTab==='playlist'){
+    if(!res.playlists.length) return emptySearch();
+    return `<div class="px" style="display:flex;flex-direction:column;gap:0">${res.playlists.map(p=>`
+      <div class="rank-row" style="padding-left:0;padding-right:0" data-action="open-detail" data-id="${p.id}">
+        ${coverHtml(p,'width:50px;height:50px;')}
+        <div class="info"><div class="title">${escapeHtml(p.title)}</div><div class="sub">${escapeHtml(p.creator)} · ♥ ${fmtNum(p.likes)}</div></div>
+      </div>`).join('')}</div>`;
+  }
+  if(ui.searchTab==='song'){
+    if(!res.songs.length) return emptySearch();
+    return res.songs.map(s=>`
+      <div class="song-row">
+        <div style="width:34px;height:34px;border-radius:8px;background:${gradientForGenre(s.g)};flex-shrink:0"></div>
+        <div class="song-info"><div class="t">${escapeHtml(s.t)}</div><div class="a">${escapeHtml(s.a)} · ${escapeHtml(s.g)}</div></div>
+        <div class="song-dur">${fmtDur(s.d)}</div>
+      </div>`).join('');
+  }
+  if(!res.users.length) return emptySearch();
+  return res.users.map(u=>`
+    <div class="list-row" data-action="open-creator" data-name="${escapeHtml(u)}">
+      <div class="avatar" style="${avatarStyle(hashHue(u),38)}">${initials(u)}</div>
+      <div style="flex:1"><div class="name">${escapeHtml(u)}</div><div class="sub">팔로워 ${fmtNum(SEED_CREATORS[u]?.followers||0)}</div></div>
+    </div>`).join('');
+}
+function emptySearch(){ return `<div class="empty"><div class="glyph">🪐</div><div class="t">결과가 없어요</div><div class="d">다른 검색어로 시도해보세요</div></div>`; }
+
+/* ---------- DETAIL ---------- */
+function renderDetail(){
+  const p = findPlaylist(ui.detailId);
+  if(!p) return `<div class="empty">플레이리스트를 찾을 수 없어요</div>`;
+  const total = totalDur(p);
+  return `
+  <div class="back-header" style="background:transparent;backdrop-filter:none;position:relative">
+    <button class="icon-btn" data-action="nav" data-screen="home"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h2></h2>
+    <button class="icon-btn" data-action="share" data-id="${p.id}"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.7l7.6-4.4M8.2 13.3l7.6 4.4"/></svg></button>
+  </div>
+  <div class="detail-hero">
+    ${coverHtml(p,'width:100%;aspect-ratio:1/1;max-height:230px;')}
+    <div class="detail-title">${escapeHtml(p.title)}</div>
+    <div class="detail-desc">${escapeHtml(p.desc)}</div>
+    <div class="tag-row">${p.tags.map(tagChipHtml).join('')}</div>
+    <div class="creator-row" data-action="open-creator" data-name="${escapeHtml(p.creator)}">
+      <div class="avatar" style="${avatarStyle(hashHue(p.creator),28)}">${initials(p.creator)}</div>
+      <span class="name">${escapeHtml(p.creator)}</span>
+      <span style="font-size:11px;color:var(--text-muted)">· 곡 ${p.songIds.length}개 · ${fmtDur(total)}</span>
+    </div>
+  </div>
+  <div class="stat-bar">
+    <div class="it"><span class="num">${fmtNum(p.likes)}</span><span class="lab">좋아요</span></div>
+    <div class="it"><span class="num">${fmtNum(p.saves)}</span><span class="lab">저장</span></div>
+    <div class="it"><span class="num">${p.comments.length}</span><span class="lab">댓글</span></div>
+    <div class="it"><span class="num">${fmtNum(p.views)}</span><span class="lab">조회</span></div>
+  </div>
+  <div class="action-row">
+    <button class="btn ${p.likedByMe?'btn-primary like-btn liked':'btn-ghost like-btn'}" data-action="toggle-like" data-id="${p.id}">${p.likedByMe?'♥ 좋아요 취소':'♡ 좋아요'}</button>
+    <button class="btn btn-ghost save-btn ${p.savedByMe?'saved':''}" data-action="toggle-save" data-id="${p.id}">${p.savedByMe?'★ 저장됨':'☆ 보관함 저장'}</button>
+  </div>
+
+  <div class="section-title"><span>곡 목록</span></div>
+  ${p.songIds.map(sid=>{
+    const s = SONG_MAP[sid]; if(!s) return '';
+    const playing = ui.nowPlaying===sid;
+    return `
+    <div class="song-row">
+      <button class="song-play ${playing?'playing':''}" data-action="play-song" data-id="${sid}">
+        ${playing? `<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>` : `<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>`}
+      </button>
+      <div class="song-info"><div class="t">${escapeHtml(s.t)}</div><div class="a">${escapeHtml(s.a)} · ${escapeHtml(s.g)}</div></div>
+      <div class="song-dur">${fmtDur(s.d)}</div>
+    </div>
+    ${playing? `<div class="song-progress"><div class="fill" id="progressFill"></div></div><div class="hint" style="padding:0 20px 4px">미리듣기 데모 (5초 재생 후 자동 정지)</div>`:''}
+    `;
+  }).join('')}
+
+  <div class="section-title"><span>댓글 ${p.comments.length}</span></div>
+  ${p.comments.length? p.comments.map(c=>renderComment(p.id,c)).join('') : `<div class="hint px">첫 댓글을 남겨보세요</div>`}
+  <div class="comment-input-row">
+    <div class="avatar" style="${avatarStyle(state.user.avatarHue,30)};font-size:12px">${initials(state.user.nickname)}</div>
+    <input id="commentInput" placeholder="댓글을 입력하세요" data-action-keypress="add-comment" data-id="${p.id}">
+  </div>
+  <div style="height:8px"></div>
+  ${ui.creatorSheet ? renderCreatorSheet() : ''}
+  `;
+}
+function renderComment(playlistId, c){
+  return `
+  <div class="comment">
+    <div class="comment-head">
+      <div class="avatar" style="${avatarStyle(hashHue(c.author),24)}">${initials(c.author)}</div>
+      <span class="name">${escapeHtml(c.author)}</span>
+    </div>
+    <div class="comment-text">${escapeHtml(c.text)}</div>
+    <div class="comment-reply-link" data-action="toggle-reply" data-id="${c.id}">답글 달기</div>
+    ${(c.replies||[]).map(r=>`
+      <div class="reply">
+        <div class="comment-head"><div class="avatar" style="${avatarStyle(hashHue(r.author),22)}">${initials(r.author)}</div><span class="name" style="font-size:11.5px">${escapeHtml(r.author)}</span></div>
+        <div class="comment-text" style="margin-left:30px;font-size:12.5px">${escapeHtml(r.text)}</div>
+      </div>`).join('')}
+    ${ui.replyOpenFor===c.id? `
+      <div class="reply" style="display:flex;gap:6px;align-items:center;padding-top:6px">
+        <input id="replyInput" placeholder="답글 입력" style="flex:1;background:var(--bg-surface-2);border:1px solid var(--border-subtle);border-radius:20px;padding:7px 12px;font-size:12px;color:var(--text-primary);outline:none" data-action-keypress="add-reply" data-pid="${playlistId}" data-cid="${c.id}">
+      </div>`:''}
+  </div>`;
+}
+
+/* ---------- CREATOR SHEET (mini profile) ---------- */
+function renderCreatorSheet(){
+  const name = ui.creatorSheet;
+  const info = SEED_CREATORS[name] || {followers:0};
+  const following = state.user.following.includes(name);
+  const theirs = state.playlists.filter(p=>p.creator===name);
+  return `
+  <div class="modal-backdrop" data-action="close-sheet">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div style="text-align:center;padding:0 20px 14px">
+        <div class="avatar" style="${avatarStyle(hashHue(name),64)};font-size:22px;margin:0 auto 10px">${initials(name)}</div>
+        <div style="font-family:var(--font-display);font-size:18px">${escapeHtml(name)}</div>
+        <div style="font-size:12px;color:var(--text-muted);margin:4px 0 14px">팔로워 ${fmtNum(info.followers)}</div>
+        ${name===state.user.nickname? '' : `<button class="btn ${following?'btn-ghost':'btn-primary'} btn-sm" data-action="toggle-follow" data-name="${escapeHtml(name)}">${following?'팔로잉':'+ 팔로우'}</button>`}
+      </div>
+      <div class="section-title" style="margin-top:0"><span>${escapeHtml(name)}님의 플레이리스트</span></div>
+      <div class="h-scroll">${theirs.length? theirs.map(pcardHtml).join('') : `<div style="padding:0 20px;color:var(--text-muted);font-size:12px">아직 만든 플레이리스트가 없어요</div>`}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- CREATE ---------- */
+function initCreateDraft(){
+  ui.createDraft = { title:'', desc:'', genre:GENRE_LIST[0], tags:[], songIds:[], visibility:'public', songQuery:'' };
+}
+function renderCreate(){
+  const d = ui.createDraft || (initCreateDraft(), ui.createDraft);
+  const matches = d.songQuery.length>=1 ? SEED_SONGS.filter(s=> (s.t+s.a).toLowerCase().includes(d.songQuery.toLowerCase())).slice(0,8) : [];
+  return `
+  <div class="back-header">
+    <button class="icon-btn" data-action="nav" data-screen="home"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    <h2>새 플레이리스트</h2>
+    <button class="btn btn-primary btn-sm" data-action="submit-create">만들기</button>
+  </div>
+  <div class="cover-pick" style="background:${gradientForGenre(d.genre)}">커버 자동 생성<br>(장르 · 태그 기반)</div>
+  <div class="field"><label>제목</label><input type="text" id="cTitle" placeholder="플레이리스트 제목" value="${escapeHtml(d.title)}" data-action-input="create-title" maxlength="40"></div>
+  <div class="field"><label>설명</label><textarea id="cDesc" placeholder="어떤 플레이리스트인가요?" data-action-input="create-desc" maxlength="120">${escapeHtml(d.desc)}</textarea></div>
+  <div class="field">
+    <label>대표 장르</label>
+    <div class="genre-chip-row" style="padding:0">
+      ${GENRE_LIST.map(g=>`<button class="${d.genre===g?'active':''}" data-action="create-set-genre" data-genre="${g}">${g}</button>`).join('')}
+    </div>
+  </div>
+  <div class="field">
+    <label>태그 (최대 10개)</label>
+    <div class="tag-input-row" style="background:var(--bg-surface-2);border:1px solid var(--border-subtle);border-radius:10px;padding:8px 10px">
+      ${d.tags.map(t=>`<span class="tag" style="background:${tagBg(t)};color:${tagColor(t)}">#${escapeHtml(t)} <span class="tag-chip-x" data-action="create-remove-tag" data-tag="${escapeHtml(t)}">✕</span></span>`).join('')}
+      <input id="cTagInput" placeholder="${d.tags.length>=10?'최대 10개까지':'태그 입력 후 Enter'}" ${d.tags.length>=10?'disabled':''} data-action-keypress="create-add-tag">
+    </div>
+    <div class="hint">예: 새벽감성, 드라이브, 공부, 운동, 카페, 힐링…</div>
+  </div>
+  <div class="field">
+    <label>곡 추가 (검색 후 추가) — 선택된 곡 ${d.songIds.length}개</label>
+    <div style="position:relative">
+      <input type="text" placeholder="곡 제목이나 아티스트 검색" value="${escapeHtml(d.songQuery)}" data-action-input="create-song-query">
+    </div>
+  </div>
+  ${matches.length? `<div class="px hint" style="margin-bottom:4px">검색 결과</div>${matches.map(s=>`
+    <div class="song-search-result">
+      <div style="width:30px;height:30px;border-radius:7px;background:${gradientForGenre(s.g)};flex-shrink:0"></div>
+      <div class="song-info"><div class="t">${escapeHtml(s.t)}</div><div class="a">${escapeHtml(s.a)}</div></div>
+      <button class="add-btn" data-action="create-add-song" data-id="${s.id}">${d.songIds.includes(s.id)?'✓':'+'}</button>
+    </div>`).join('')}` : ''}
+  ${d.songIds.length? `<div class="section-title"><span>담은 곡 (드래그 대신 ↑↓로 순서 변경)</span></div>${d.songIds.map((sid,i)=>{
+    const s = SONG_MAP[sid];
+    return `<div class="selected-song">
+      <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);width:16px">${i+1}</span>
+      <div class="song-info"><div class="t">${escapeHtml(s.t)}</div><div class="a">${escapeHtml(s.a)}</div></div>
+      <button data-action="create-move-song" data-id="${sid}" data-dir="-1" style="opacity:${i===0?.3:1}">↑</button>
+      <button data-action="create-move-song" data-id="${sid}" data-dir="1" style="opacity:${i===d.songIds.length-1?.3:1}">↓</button>
+      <button data-action="create-remove-song" data-id="${sid}" style="color:var(--danger)">✕</button>
+    </div>`;
+  }).join('')}` : ''}
+  <div class="field" style="margin-top:18px">
+    <label>공개 범위</label>
+    <div class="vis-options">
+      <label><input type="radio" name="vis" ${d.visibility==='public'?'checked':''} data-action="create-set-vis" value="public"><span>전체 공개</span></label>
+      <label><input type="radio" name="vis" ${d.visibility==='followers'?'checked':''} data-action="create-set-vis" value="followers"><span>팔로워만</span></label>
+      <label><input type="radio" name="vis" ${d.visibility==='private'?'checked':''} data-action="create-set-vis" value="private"><span>비공개</span></label>
+    </div>
+  </div>
+  <div style="height:30px"></div>
+  `;
+}
+
+/* ---------- RANKING ---------- */
+function renderRanking(){
+  const tab = ui.rankingTab;
+  let body = '';
+  if(tab==='daily'){
+    const list = [...state.playlists].sort((a,b)=>b.dailyScore-a.dailyScore).slice(0,10);
+    body = `<div class="rank-note">매일 자정 갱신 (데모에서는 고정값) · 점수 = 좋아요×3 + 저장×2 + 조회×1</div>` + list.map((p,i)=>rankRowHtml(p,i,'점수',p.dailyScore)).join('');
+  } else if(tab==='weekly'){
+    const list = [...state.playlists].sort((a,b)=>b.weeklyScore-a.weeklyScore).slice(0,10);
+    body = `<div class="rank-note">매주 월요일 초기화 (데모에서는 고정값) · TOP 10은 배지가 붙어요</div>` + list.map((p,i)=>rankRowHtml(p,i,'점수',p.weeklyScore)).join('');
+  } else if(tab==='genre'){
+    const list = state.playlists.filter(p=>p.genre===ui.rankingGenre).sort((a,b)=>b.likes-a.likes).slice(0,20);
+    body = `
+      <div class="genre-chip-row">${GENRE_LIST.map(g=>`<button class="${ui.rankingGenre===g?'active':''}" data-action="rank-genre" data-genre="${g}">${g}</button>`).join('')}</div>
+      ${list.map((p,i)=>rankRowHtml(p,i,'좋아요',p.likes)).join('')}`;
+  } else if(tab==='creator'){
+    const agg = {};
+    state.playlists.forEach(p=>{ agg[p.creator] = (agg[p.creator]||0) + p.likes; });
+    const list = Object.keys(SEED_CREATORS).map(name=>({
+      name, score:(SEED_CREATORS[name].followers) + (agg[name]||0)
+    })).sort((a,b)=>b.score-a.score).slice(0,10);
+    body = `<div class="rank-note">팔로워 + 좋아요 합산</div>` + list.map((c,i)=>`
+      <div class="rank-row" data-action="open-creator" data-name="${escapeHtml(c.name)}">
+        <div class="num ${i<3?'top3':''}">${i+1}</div>
+        <div class="avatar" style="${avatarStyle(hashHue(c.name),50)}">${initials(c.name)}</div>
+        <div class="info"><div class="title">${escapeHtml(c.name)}</div><div class="sub">팔로워 ${fmtNum(SEED_CREATORS[c.name].followers)}</div></div>
+        <div class="score">점수<br>${fmtNum(c.score)}</div>
+      </div>`).join('');
+  }
+  return `
+  <div class="topbar"><h1>랭킹</h1></div>
+  <div class="rank-tabs">
+    <button class="${tab==='daily'?'active':''}" data-action="rank-tab" data-tab="daily">일간</button>
+    <button class="${tab==='weekly'?'active':''}" data-action="rank-tab" data-tab="weekly">주간</button>
+    <button class="${tab==='genre'?'active':''}" data-action="rank-tab" data-tab="genre">장르별 TOP20</button>
+    <button class="${tab==='creator'?'active':''}" data-action="rank-tab" data-tab="creator">크리에이터</button>
+  </div>
+  ${body}
+  <div style="height:14px"></div>
+  `;
+}
+
+/* ---------- PROFILE ---------- */
+function renderProfile(){
+  const my = state.playlists.filter(p=>p.creator===state.user.nickname);
+  const saved = state.playlists.filter(p=>p.savedByMe);
+  const totalLikes = my.reduce((s,p)=>s+p.likes,0);
+  const tab = ui.profileTab || 'mine';
+  return `
+  <div class="topbar"><h1>프로필</h1><button class="icon-btn" data-action="open-edit-profile"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg></button></div>
+  <div class="profile-head">
+    <div class="avatar" style="${avatarStyle(state.user.avatarHue,74)}">${initials(state.user.nickname)}</div>
+    <div class="nick">${escapeHtml(state.user.nickname)}</div>
+    <div class="bio">${escapeHtml(state.user.bio || '소개를 입력해보세요')}</div>
+  </div>
+  <div class="profile-stats">
+    <div class="it"><div class="num">${my.length}</div><div class="lab">내 플리</div></div>
+    <div class="it"><div class="num">${state.user.following.length}</div><div class="lab">팔로잉</div></div>
+    <div class="it"><div class="num">${SEED_CREATORS[state.user.nickname]?.followers||0}</div><div class="lab">팔로워</div></div>
+    <div class="it"><div class="num">${fmtNum(totalLikes)}</div><div class="lab">받은 좋아요</div></div>
+  </div>
+  <div class="seg" style="margin-top:14px">
+    <button class="${tab==='mine'?'active':''}" data-action="profile-tab" data-tab="mine">내 플리</button>
+    <button class="${tab==='saved'?'active':''}" data-action="profile-tab" data-tab="saved">보관함</button>
+    <button class="${tab==='settings'?'active':''}" data-action="profile-tab" data-tab="settings">알림 설정</button>
+  </div>
+  ${tab==='mine' ? (my.length? `<div class="profile-grid">${my.map(pcardHtml).join('')}</div>` : `<div class="empty"><div class="glyph">🎵</div><div class="t">아직 만든 플레이리스트가 없어요</div><div class="d">하단 + 버튼으로 첫 플레이리스트를 만들어보세요</div></div>`) : ''}
+  ${tab==='saved' ? (saved.length? `<div class="profile-grid">${saved.map(pcardHtml).join('')}</div>` : `<div class="empty"><div class="glyph">📥</div><div class="t">저장한 플레이리스트가 없어요</div><div class="d">마음에 드는 플리를 보관함에 저장해보세요</div></div>`) : ''}
+  ${tab==='settings' ? `
+    <div style="padding-top:6px">
+      <div class="settings-row"><span class="t">좋아요 알림</span><div class="switch ${state.user.notif.like?'on':''}" data-action="toggle-notif-setting" data-key="like"><div class="dot"></div></div></div>
+      <div class="settings-row"><span class="t">댓글 알림</span><div class="switch ${state.user.notif.comment?'on':''}" data-action="toggle-notif-setting" data-key="comment"><div class="dot"></div></div></div>
+      <div class="settings-row"><span class="t">팔로우 알림</span><div class="switch ${state.user.notif.follow?'on':''}" data-action="toggle-notif-setting" data-key="follow"><div class="dot"></div></div></div>
+      <div style="padding:20px"><button class="btn btn-ghost btn-block" data-action="logout">로그아웃 (데모 초기화)</button></div>
+    </div>` : ''}
+  ${ui.profileEditing ? renderEditProfileSheet() : ''}
+  `;
+}
+function renderEditProfileSheet(){
+  const hues=[10,30,60,150,200,262,320,280];
+  return `
+  <div class="modal-backdrop" data-action="close-edit-profile">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="field"><label>닉네임</label><input type="text" id="editNick" value="${escapeHtml(state.user.nickname)}" maxlength="14"></div>
+      <div class="field"><label>한 줄 소개</label><input type="text" id="editBio" value="${escapeHtml(state.user.bio)}" maxlength="40" placeholder="나를 한 줄로 표현해보세요"></div>
+      <div class="field"><label>프로필 색</label>
+        <div class="avatar-pick" style="justify-content:flex-start">
+          ${hues.map(h=>`<button class="avatar-swatch ${h===state.user.avatarHue?'selected':''}" style="background:linear-gradient(135deg, hsl(${h} 70% 55%), hsl(${(h+40)%360} 60% 38%))" data-action="edit-pick-hue" data-hue="${h}"></button>`).join('')}
+        </div>
+      </div>
+      <div class="px"><button class="btn btn-primary btn-block" data-action="save-edit-profile">저장</button></div>
+    </div>
+  </div>`;
+}
+
+/* ---------- master render ---------- */
+const $screen = document.getElementById('screen');
+const $tabbar = document.getElementById('tabbar');
+function render(){
+  const navScreens = ['home','explore','ranking','profile'];
+  $tabbar.style.display = navScreens.includes(ui.screen) ? 'flex' : 'none';
+  let html = '';
+  switch(ui.screen){
+    case 'auth': html = renderAuth(); break;
+    case 'home': html = renderHome(); break;
+    case 'explore': html = renderExplore(); break;
+    case 'search': html = renderSearch(); break;
+    case 'detail': html = renderDetail(); break;
+    case 'create': html = renderCreate(); break;
+    case 'ranking': html = renderRanking(); break;
+    case 'profile': html = renderProfile(); break;
+    default: html = renderHome();
+  }
+  $screen.innerHTML = html;
+  document.querySelectorAll('.tab-btn[data-screen]').forEach(b=>{
+    b.classList.toggle('active', b.dataset.screen===ui.screen);
+  });
+  $screen.scrollTop = 0;
+  // focus search input caret at end if present
+  const si = document.getElementById('searchInput');
+  if(si){ si.focus(); si.selectionStart = si.selectionEnd = si.value.length; }
+}
+
+/* ---------- event handling ---------- */
+document.body.addEventListener('click', onClick);
+document.body.addEventListener('input', onInputEvt);
+document.body.addEventListener('keypress', onKeypress);
+
+function onClick(e){
+  const el = e.target.closest('[data-action]');
+  if(!el) return;
+  const a = el.dataset.action;
+
+  if(ui.screen==='search' && (a==='nav' || a==='open-detail' || a==='open-creator')){
+    commitSearchHistory();
+  }
+
+  if(a==='nav'){ ui.screen = el.dataset.screen; ui.notifOpen=false; render(); return; }
+  if(a==='open-create'){ ui.screen='create'; initCreateDraft(); render(); return; }
+  if(a==='toggle-notif'){ ui.notifOpen = !ui.notifOpen; render(); return; }
+  if(a==='goto-search'){ ui.screen='search'; ui.searchQuery=''; render(); return; }
+
+  /* auth */
+  if(a==='auth-social'){ completeAuth(el.dataset.via+'유저'); return; }
+  if(a==='auth-email-start'){ ui.authStep='email'; render(); return; }
+  if(a==='auth-send-otp'){ ui.authStep='otp'; render(); return; }
+  if(a==='auth-confirm-otp'){
+    if(ui.authOtp.join('').replace(/\D/g,'').length<6){ showToast('숫자 6자리를 입력해주세요'); return; }
+    ui.authStep='nickname'; render(); return;
+  }
+  if(a==='auth-set-nickname'){
+    const v = document.getElementById('authNick').value.trim();
+    if(!v){ showToast('닉네임을 입력해주세요'); return; }
+    ui.authNickname = v; ui.authStep='avatar'; render(); return;
+  }
+  if(a==='auth-pick-hue'){ ui.authAvatarHue = Number(el.dataset.hue); render(); return; }
+  if(a==='auth-finish'){ completeAuth(ui.authNickname || '게스트', ui.authAvatarHue); return; }
+
+  /* like / save */
+  if(a==='toggle-like'){
+    const p = findPlaylist(el.dataset.id);
+    p.likedByMe = !p.likedByMe; p.likes += p.likedByMe? 1 : -1;
+    saveState(); render(); showToast(p.likedByMe?'좋아요!':'좋아요를 취소했어요'); return;
+  }
+  if(a==='toggle-save'){
+    const p = findPlaylist(el.dataset.id);
+    p.savedByMe = !p.savedByMe; p.saves += p.savedByMe? 1 : -1;
+    saveState(); render(); showToast(p.savedByMe?'보관함에 저장했어요':'보관함에서 제거했어요'); return;
+  }
+
+  /* detail / playback */
+  if(a==='open-detail'){ ui.detailId = el.dataset.id; ui.screen='detail'; ui.nowPlaying=null; ui.replyOpenFor=null; render(); return; }
+  if(a==='play-song'){
+    const id = el.dataset.id;
+    if(ui.nowPlaying===id){ ui.nowPlaying=null; render(); return; }
+    ui.nowPlaying = id; render();
+    requestAnimationFrame(()=>{
+      const fill = document.getElementById('progressFill');
+      if(fill){ fill.classList.add('animate'); requestAnimationFrame(()=> fill.style.width='100%'); }
+    });
+    clearTimeout(onClick._playTm);
+    onClick._playTm = setTimeout(()=>{ ui.nowPlaying=null; render(); }, 5200);
+    return;
+  }
+  if(a==='share'){
+    const p = findPlaylist(el.dataset.id);
+    const fakeUrl = location.href.split('#')[0] + '#playlist/' + p.id;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(fakeUrl).then(()=>showToast('링크가 복사되었습니다')).catch(()=>showToast('복사에 실패했어요'));
+    } else { showToast('링크가 복사되었습니다'); }
+    return;
+  }
+  if(a==='toggle-reply'){ ui.replyOpenFor = (ui.replyOpenFor===el.dataset.id) ? null : el.dataset.id; render(); return; }
+
+  /* creator sheet / follow */
+  if(a==='open-creator'){ ui.creatorSheet = el.dataset.name; render(); return; }
+  if(a==='close-sheet'){ ui.creatorSheet = null; render(); return; }
+  if(a==='toggle-follow'){
+    const name = el.dataset.name;
+    const idx = state.user.following.indexOf(name);
+    if(idx>=0){ state.user.following.splice(idx,1); showToast(name+'님을 언팔로우했어요'); }
+    else { state.user.following.push(name); showToast(name+'님을 팔로우했어요'); }
+    saveState(); render(); return;
+  }
+
+  /* search */
+  if(a==='search-tab'){ ui.searchTab = el.dataset.tab; render(); return; }
+  if(a==='search-history-pick'){ ui.searchQuery = el.dataset.q; render(); return; }
+  if(a==='search-history-remove'){ state.searchHistory = state.searchHistory.filter(h=>h!==el.dataset.q); saveState(); render(); return; }
+  if(a==='clear-search-history'){ state.searchHistory=[]; saveState(); render(); return; }
+
+  /* ranking */
+  if(a==='rank-tab'){ ui.rankingTab = el.dataset.tab; render(); return; }
+  if(a==='rank-genre'){ ui.rankingGenre = el.dataset.genre; render(); return; }
+
+  /* create */
+  if(a==='create-set-genre'){ ui.createDraft.genre = el.dataset.genre; render(); return; }
+  if(a==='create-add-song'){
+    const id = el.dataset.id;
+    const d = ui.createDraft;
+    if(!d.songIds.includes(id)) d.songIds.push(id); else d.songIds = d.songIds.filter(x=>x!==id);
+    render(); return;
+  }
+  if(a==='create-remove-song'){ ui.createDraft.songIds = ui.createDraft.songIds.filter(x=>x!==el.dataset.id); render(); return; }
+  if(a==='create-move-song'){
+    const d = ui.createDraft; const id=el.dataset.id; const dir=Number(el.dataset.dir);
+    const i = d.songIds.indexOf(id); const j = i+dir;
+    if(j<0||j>=d.songIds.length) return;
+    [d.songIds[i],d.songIds[j]] = [d.songIds[j],d.songIds[i]];
+    render(); return;
+  }
+  if(a==='create-remove-tag'){ ui.createDraft.tags = ui.createDraft.tags.filter(t=>t!==el.dataset.tag); render(); return; }
+  if(a==='create-set-vis'){ /* handled via change-like click on label */ ui.createDraft.visibility = el.value || el.dataset.value; render(); return; }
+  if(a==='submit-create'){ submitCreate(); return; }
+
+  /* profile */
+  if(a==='profile-tab'){ ui.profileTab = el.dataset.tab; render(); return; }
+  if(a==='toggle-notif-setting'){ const k=el.dataset.key; state.user.notif[k] = !state.user.notif[k]; saveState(); render(); return; }
+  if(a==='open-edit-profile'){ ui.profileEditing = true; render(); return; }
+  if(a==='close-edit-profile'){ ui.profileEditing = false; render(); return; }
+  if(a==='edit-pick-hue'){ state.user.avatarHue = Number(el.dataset.hue); render(); return; }
+  if(a==='save-edit-profile'){
+    const nick = document.getElementById('editNick').value.trim() || state.user.nickname;
+    const bio = document.getElementById('editBio').value.trim();
+    if(nick !== state.user.nickname){
+      // rename ownership references
+      state.playlists.forEach(p=>{ if(p.creator===state.user.nickname) p.creator = nick; });
+      SEED_CREATORS[nick] = SEED_CREATORS[state.user.nickname] || {followers:12};
+    }
+    state.user.nickname = nick; state.user.bio = bio;
+    ui.profileEditing = false; saveState(); render(); showToast('프로필이 저장되었어요'); return;
+  }
+  if(a==='logout'){
+    localStorage.removeItem(STORE_KEY);
+    state = defaultState();
+    ui = { screen:'auth', authStep:'welcome', authNickname:'', authAvatarHue:hashHue('게스트'), authOtp:['','','','','',''],
+      detailId:null, createDraft:null, searchTab:'playlist', searchQuery:'', rankingTab:'daily', rankingGenre:GENRE_LIST[0],
+      creatorSheet:null, notifOpen:false, replyOpenFor:null, nowPlaying:null };
+    render(); return;
+  }
+}
+
+function onInputEvt(e){
+  const el = e.target.closest('[data-action-input]');
+  if(el){
+    const a = el.dataset.actionInput;
+    if(a==='search-type'){ ui.searchQuery = el.value; renderPreserveFocus(()=>{}); return; }
+    if(a==='create-title'){ ui.createDraft.title = el.value; return; }
+    if(a==='create-desc'){ ui.createDraft.desc = el.value; return; }
+    if(a==='create-song-query'){ ui.createDraft.songQuery = el.value; render(); 
+      const inp = document.querySelector('[data-action-input="create-song-query"]');
+      if(inp){ inp.focus(); inp.selectionStart = inp.selectionEnd = inp.value.length; }
+      return; }
+    return;
+  }
+  if(el===null){
+    if(e.target.dataset && e.target.dataset.action==='otp-input'){
+      const idx = Number(e.target.dataset.idx);
+      const v = e.target.value.replace(/\D/g,'').slice(0,1);
+      ui.authOtp[idx] = v;
+      e.target.value = v;
+      if(v && idx<5){ const next = document.querySelector(`[data-idx="${idx+1}"]`); if(next) next.focus(); }
+    }
+  }
+}
+// search input needs special handling: re-render every keystroke but search results re-render whole list, which is fine here
+function renderPreserveFocus(extra){ render(); extra(); }
+
+function onKeypress(e){
+  if(e.key!=='Enter') return;
+  const el = e.target.closest('[data-action-keypress]');
+  if(!el) return;
+  const a = el.dataset.actionKeypress;
+  if(a==='add-comment'){
+    const text = el.value.trim();
+    if(!text) return;
+    const p = findPlaylist(el.dataset.id);
+    p.comments.push({id:uid('c'), author: state.user.nickname, text, replies:[]});
+    saveState(); render(); showToast('댓글을 남겼어요'); return;
+  }
+  if(a==='add-reply'){
+    const text = el.value.trim();
+    if(!text) return;
+    const p = findPlaylist(el.dataset.pid);
+    const c = p.comments.find(c=>c.id===el.dataset.cid);
+    c.replies = c.replies||[];
+    c.replies.push({id:uid('r'), author: state.user.nickname, text});
+    ui.replyOpenFor = null;
+    saveState(); render(); showToast('답글을 남겼어요'); return;
+  }
+  if(a==='create-add-tag'){
+    const v = el.value.trim().replace(/^#/,'');
+    if(!v) return;
+    const d = ui.createDraft;
+    if(d.tags.length>=10){ showToast('태그는 최대 10개까지예요'); return; }
+    if(!d.tags.includes(v)) d.tags.push(v);
+    el.value=''; render(); return;
+  }
+}
+
+/* radio change for visibility (click handler above used as fallback; use change for reliability) */
+document.body.addEventListener('change', (e)=>{
+  const el = e.target.closest('[data-action="create-set-vis"]');
+  if(el){ ui.createDraft.visibility = el.value; }
+});
+
+function completeAuth(nickname, hue){
+  state.onboarded = true;
+  state.user.nickname = nickname;
+  state.user.avatarHue = hue!==undefined ? hue : hashHue(nickname);
+  if(!SEED_CREATORS[nickname]) SEED_CREATORS[nickname] = {followers:12};
+  saveState();
+  ui.screen = 'home';
+  render();
+  showToast(nickname+'님, 환영해요!');
+}
+
+function submitCreate(){
+  const d = ui.createDraft;
+  if(!d.title.trim()){ showToast('제목을 입력해주세요'); return; }
+  if(!d.songIds.length){ showToast('곡을 1개 이상 담아주세요'); return; }
+  const np = {
+    id: uid('p'), title:d.title.trim(), desc:d.desc.trim(), creator: state.user.nickname,
+    genre:d.genre, tags:d.tags, songIds:[...d.songIds], likes:0, saves:0, views:0,
+    dailyScore:0, weeklyScore:0, visibility:d.visibility, createdAt:0,
+    comments:[], likedByMe:false, savedByMe:false,
+  };
+  state.playlists.unshift(np);
+  if(!state.searchHistory.includes(d.title.trim())) {} // no-op
+  saveState();
+  ui.detailId = np.id; ui.screen = 'detail';
+  render();
+  showToast('플레이리스트가 만들어졌어요!');
+}
+
+/* track search query into history when leaving search with a query */
+function commitSearchHistory(){
+  const q = ui.searchQuery.trim();
+  if(q && !state.searchHistory.includes(q)){
+    state.searchHistory.unshift(q);
+    state.searchHistory = state.searchHistory.slice(0,20);
+    saveState();
+  }
+}
+/* clock */
+function tickClock(){
+  const el = document.getElementById('clock');
+  if(el){ const now = new Date(); el.textContent = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'); }
+}
+tickClock(); setInterval(tickClock, 30000);
+
+/* init */
+render();
+</script>
+</body>
+</html>
